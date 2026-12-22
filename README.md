@@ -24,4 +24,9 @@ Bun 1.4.4+ (including Bun 1.5.0) fixed the upstream installer `.env` preloading 
 
 `vercel.json` selects `bun --version && bun install --frozen-lockfile` and `bun run build`. Vercel uses its installed Bun directly and prints the version in the build log; the installer must support the committed lockfile format. The frozen install preserves dependency resolutions. `engines.node` selects Node 24; Bun is not enabled as a Functions runtime. Vercel supports [Bun package management](https://vercel.com/docs/package-managers) and [Node 24](https://vercel.com/docs/functions/runtimes/node-js/node-js-versions).
 
-Keep the Next.js framework preset, normal environment variables, and Node runtime. Remove obsolete pnpm install/build overrides from any external CI configuration. The original `bunx bun@1.4.3` installer failed on Vercel before printing the project install banner despite passing locally; switching to the direct `bun --version && bun install --frozen-lockfile` installer succeeded on Vercel Production (`main`) and Preview (`dev`) deployments. Inspect the `EvilDemo` Vercel dashboard build logs to confirm the exact hosted Bun version and verify no manual pnpm command overrides remain.
+Keep the Next.js framework preset, normal environment variables, and Node runtime. Remove obsolete pnpm install/build overrides from any external CI configuration. The direct `bun --version && bun install --frozen-lockfile` installer is verified on Vercel Production (`main`) and Preview deployments.
+
+## CI & Dependency Automation
+
+- `.github/workflows/ci.yml` runs `bun install --frozen-lockfile`, `bun audit`, strict TypeScript checks, ESLint (`--max-warnings 0`), `bun run test`, the public-asset inventory check, and `bun run build` on Node 24 + Bun 1.5.0 for pushes, PRs, and a weekly Monday security schedule.
+- `.github/dependabot.yml` opens weekly grouped update PRs for `bun` (`bun.lock`) and `github-actions`, paired with GitHub Dependabot vulnerability alerts and automated security updates.
