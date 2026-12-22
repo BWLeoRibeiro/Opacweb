@@ -1,9 +1,8 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
-import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
+import { mkdtemp, readFile, writeFile, rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { pathToFileURL } from "node:url";
 import { test } from "node:test";
 
 // Resolve through the actual consumers so hoisting cannot hide an unpatched copy.
@@ -101,37 +100,46 @@ test("the actual frameworks reader retains safeLoad and normal YAML merges", asy
   } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test("TypeID retains UUID v7 buffer generation and round trips", () => {
-  const typeidRequire = createRequire(cliRequire.resolve("typeid-js"));
-  const uuid = typeidRequire("uuid");
-  const buffer = new Uint8Array(16);
-  assert.equal(uuid.v7(undefined, buffer), buffer);
-  assert.equal(uuid.version(uuid.stringify(buffer)), 7);
-  const { typeid, fromString } = cliRequire("typeid-js");
-  const value = typeid("trace").toString();
-  assert.equal(fromString(value).toString(), value);
+test("the actual frameworks reader retains TOML parsing through the fixed smol-toml override", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "opac-toml-"));
+  try {
+    const smolEntry = frameworksRequire.resolve("smol-toml");
+    const smolPkg = JSON.parse(await readFile(join(dirname(smolEntry), "..", "package.json"), "utf8"));
+    assert.equal(smolPkg.version, "1.9.1");
+    const file = join(directory, "config.toml");
+    await writeFile(file, '[project]\nlabel = "opac"\nenabled = true\n');
+    const { readConfigFile } = frameworksRequire(join(dirname(frameworksEntry), "read-config-file.js"));
+    const result = await readConfigFile(file);
+    assert.equal(Object.getPrototypeOf(result), null);
+    assert.deepEqual({ ...result.project }, { label: "opac", enabled: true });
+  } finally { await rm(directory, { recursive: true, force: true }); }
 });
 
-test("the actual Sanity archive builder supports file and directory assets", async () => {
-  const directory = await mkdtemp(join(tmpdir(), "opac-archive-"));
-  try {
-    const file = join(directory, "source.js");
-    await writeFile(file, "export const synthetic = true;\n");
-    const folder = join(directory, "folder");
-    await mkdir(folder);
-    await writeFile(join(folder, "index.js"), "export default 'synthetic';\n");
-    const modulePath = join(dirname(runtimeEntry), "actions/blueprints/assets.js");
-    const { pathToB64ZipHash } = await import(pathToFileURL(modulePath).href);
-    for (const path of [file, folder]) {
-      const result = await pathToB64ZipHash(path);
-      assert.match(result.hash, /^[a-f0-9]{64}$/);
-      assert.deepEqual(Buffer.from(result.b64, "base64"), result.buffer);
-      const Zip = runtimeRequire("adm-zip");
-      const entries = new Zip(result.buffer).getEntries();
-      assert.equal(entries.length, 1);
-      assert.equal(entries[0].entryName, "index.js");
-      assert.ok(entries[0].header.size > 0);
-      assert.match(entries[0].getData().toString(), /synthetic/);
-    }
-  } finally { await rm(directory, { recursive: true, force: true }); }
+test("Sanity telemetry TypeID round-trips cleanly without a uuid override", () => {
+  const telemetryRequire = createRequire(cliRequire.resolve("@sanity/telemetry"));
+  const { TypeID, typeid } = telemetryRequire("typeid-js");
+  const value = typeid("trace").toString();
+  assert.equal(TypeID.fromString(value).toString(), value);
+});
+
+test("Sanity CLI oclif core resolves fixed minimatch 11 and retains plugin pattern matching", () => {
+  const oclifRequire = createRequire(cliRequire.resolve("@oclif/core"));
+  const { version } = oclifRequire("minimatch/package.json");
+  assert.equal(version, "11.0.21");
+  const { minimatch } = oclifRequire("minimatch");
+  assert.equal(minimatch("@sanity/plugin-a", "@sanity/*"), true);
+  assert.equal(minimatch("other-plugin", "@sanity/*"), false);
+});
+
+test("Sanity runtime-cli natively resolves fixed adm-zip and reads created archives", () => {
+  const version = runtimeRequire("adm-zip/package.json").version;
+  const [major, minor, patch] = version.split(".").map(Number);
+  assert.ok(major > 0 || minor > 6 || (minor === 6 && patch >= 1), `Expected adm-zip >= 0.6.1, got ${version}`);
+  const Zip = runtimeRequire("adm-zip");
+  const archive = new Zip();
+  archive.addFile("index.js", Buffer.from("export default 'synthetic';\n"));
+  const entries = new Zip(archive.toBuffer()).getEntries();
+  assert.equal(entries.length, 1);
+  assert.equal(entries[0].entryName, "index.js");
+  assert.match(entries[0].getData().toString(), /synthetic/);
 });

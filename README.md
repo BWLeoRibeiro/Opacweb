@@ -1,6 +1,6 @@
 # OPAC website
 
-Use **Bun 1.4.3** as the package manager and **Node.js 24** as the application runtime.
+Use **Bun 1.5.0** as the package manager and **Node.js 24** as the application runtime.
 
 ```sh
 bun install --frozen-lockfile
@@ -16,9 +16,9 @@ Use `bun run test` and `bun run build` to invoke the project scripts. Tests use 
 
 Commit `bun.lock`, `package.json`, `bunfig.toml`, and both files in `patches/` together. Only `@tailwindcss/oxide`, `esbuild`, and `sharp` may run dependency lifecycle scripts; `unrs-resolver` and Bun's other default trusted packages remain excluded. Do not use `bun pm trust --all`.
 
-Three scoped overrides and two local patches address the remaining dependency findings. `bun audit` still reports the patched braces and sprintf-js versions because no fixed releases exist; those reports are not suppressed. The installed-source regressions run with the normal test suite. See [security verification](plans/016-security-and-drawer-verification.md) and [Bun migration verification](plans/017-bun-migration-verification.md).
+Three parent-scoped overrides (`@oclif/core>minimatch` `11.0.21`, `@vercel/frameworks>js-yaml` `3.15.3`, and `@vercel/frameworks>smol-toml` `1.9.1`) and two local patches (`patches/braces@3.0.3.patch` and `patches/sprintf-js@1.0.3.patch`) remain active. The prior `@sanity/runtime-cli>adm-zip` and `typeid-js>uuid` overrides were removed once upstream Sanity 7 releases resolved them natively. The original GitHub advisories for `braces` and `sprintf-js` were withdrawn upstream rather than fixed, so both local patches and their consumer regressions remain in place with `bun run test`. `bun audit` passes with zero advisories and no audit suppression. See [security verification](plans/016-security-and-drawer-verification.md) and [Bun migration verification](plans/017-bun-migration-verification.md).
 
-Bun 1.4.3's installer still loads `.env` files despite its opt-out flags ([upstream issue](https://github.com/oven-sh/bun/issues/31450)). The explicit lifecycle allowlist remains in force. Application scripts disable Bun's environment preloading so Next retains its mode-aware precedence; do not rely on the install-time opt-out to isolate environment values from trusted install scripts.
+Bun 1.4.4+ (including Bun 1.5.0) fixed the upstream installer `.env` preloading bug ([oven-sh/bun#31450](https://github.com/oven-sh/bun/issues/31450) / [oven-sh/bun#12011](https://github.com/oven-sh/bun/issues/12011)), so `bunfig.toml`'s `env = false` is honored during both `bun install` and `bun run`. Older Bun 1.4.3 installations still preload `.env` during `bun install`. The explicit lifecycle allowlist remains in force regardless; do not rely solely on environment opt-out for secret isolation from trusted install scripts.
 
 ## Vercel
 

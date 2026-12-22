@@ -64,10 +64,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
     openCartSidebarFnRef.current = open;
   }, []);
 
-  // Initial cart fetch
+  // Initial cart fetch (isLoading starts true, error starts null)
   useEffect(() => {
-    refreshCart();
-  }, [refreshCart]);
+    let cancelled = false;
+    (async () => {
+      try {
+        const result = await getCartAction();
+        if (cancelled) return;
+        if (result.error) {
+          setError(result.error);
+        } else {
+          setCart(result.cart);
+        }
+      } catch (err) {
+        if (cancelled) return;
+        console.error("Error refreshing cart:", err);
+        setError("Failed to load cart");
+      } finally {
+        if (!cancelled) {
+          setIsLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const { optimisticCart, isPending, updateQuantity, removeItem, addItem } = useCartMutations({
     cart, updateCart, refreshCart, onItemAdded: openCartSidebar,

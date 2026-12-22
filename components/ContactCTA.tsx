@@ -1,16 +1,10 @@
 "use client";
 
 import { Card, CardContent } from "@/components/ui/card";
-import { Instagram, Youtube, Music } from "lucide-react";
+import { Music } from "lucide-react";
+import { InstagramIcon, TikTokIcon, YoutubeIcon } from "@/components/icons/SocialIcons";
 import { motion, useInView } from "motion/react";
 import { useRef } from "react";
-
-// Custom TikTok Icon Component
-const TikTokIcon = ({ className }: { className?: string }) => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className={className} xmlns="http://www.w3.org/2000/svg">
-    <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-  </svg>
-);
 
 export default function ContactCTA() {
   const ref = useRef(null);
@@ -51,7 +45,7 @@ export default function ContactCTA() {
                 <Card variant="contactCTA">
                   <CardContent className="p-6 text-center">
                     <div className="w-12 h-12 bg-neutral-700 rounded-lg mx-auto mb-4 flex items-center justify-center group-hover:bg-neutral-600 transition-colors duration-300">
-                      <Instagram className="w-6 h-6 text-white" />
+                      <InstagramIcon className="w-6 h-6 text-white" />
                     </div>
                     <h3 className="body-text-lg font-semibold mb-1">Instagram</h3>
                     <p className="text-neutral-200 text-sm">@opac.__</p>
@@ -76,7 +70,7 @@ export default function ContactCTA() {
                 <Card variant="contactCTA">
                   <CardContent className="p-6 text-center">
                     <div className="w-12 h-12 bg-neutral-700 rounded-lg mx-auto mb-4 flex items-center justify-center group-hover:bg-neutral-600 transition-colors duration-300">
-                      <Youtube className="w-6 h-6 text-white" />
+                      <YoutubeIcon className="w-6 h-6 text-white" />
                     </div>
                     <h3 className="body-text-lg font-semibold mb-1">YouTube</h3>
                     <p className="text-neutral-200 text-sm">@joyaboi</p>
