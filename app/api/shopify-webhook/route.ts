@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag, revalidatePath } from "next/cache";
 
-const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET;
+const SHOPIFY_WEBHOOK_SECRET = process.env.SHOPIFY_WEBHOOK_SECRET?.trim();
 const isDevelopment = process.env.NODE_ENV !== "production";
 const SHOPIFY_WEBHOOK_ALLOWED_TOPICS = new Set([
   "products/create",
@@ -10,6 +10,7 @@ const SHOPIFY_WEBHOOK_ALLOWED_TOPICS = new Set([
   "products/delete",
   "inventory_levels/update",
 ]);
+const SAFE_HANDLE_PATTERN = /^[a-z0-9-]+$/i;
 
 function debugLog(message: string, metadata?: Record<string, unknown>) {
   if (isDevelopment) {
@@ -19,8 +20,7 @@ function debugLog(message: string, metadata?: Record<string, unknown>) {
 
 function isSignatureValid(rawBody: string, signature: string): boolean {
   if (!SHOPIFY_WEBHOOK_SECRET) {
-    console.warn("Shopify webhook secret not configured; skipping signature validation");
-    return true;
+    return false;
   }
 
   try {
@@ -115,13 +115,30 @@ export async function POST(request: NextRequest) {
     }
 
     // Parse webhook body
-    const body = rawBody ? JSON.parse(rawBody) : {};
+    let body: Record<string, unknown> = {};
+    if (rawBody) {
+      try {
+        const parsed: unknown = JSON.parse(rawBody);
+        if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+          return NextResponse.json(
+            { success: false, message: "Invalid webhook payload" },
+            { status: 400 }
+          );
+        }
+        body = parsed as Record<string, unknown>;
+      } catch {
+        return NextResponse.json(
+          { success: false, message: "Malformed JSON payload" },
+          { status: 400 }
+        );
+      }
+    }
 
     // Revalidate cache
     revalidateTag("shopify-products", { expire: 0 });
     revalidatePath("/shop");
 
-    if (body?.handle) {
+    if (typeof body.handle === "string" && SAFE_HANDLE_PATTERN.test(body.handle)) {
       revalidatePath(`/shop/${body.handle}`);
     }
 
@@ -146,7 +163,6 @@ export async function POST(request: NextRequest) {
       {
         success: false,
         message: "Webhook processing failed",
-        error: error instanceof Error ? error.message : "Unknown error",
       },
       { status: 500 }
     );
@@ -154,14 +170,10 @@ export async function POST(request: NextRequest) {
 }
 
 export async function GET() {
-  const hasSecret = !!SHOPIFY_WEBHOOK_SECRET;
-
   return NextResponse.json({
     status: "ok",
     message: "Shopify webhook endpoint ready",
-    configured: hasSecret,
     allowedTopics: Array.from(SHOPIFY_WEBHOOK_ALLOWED_TOPICS),
     timestamp: new Date().toISOString(),
-    warning: hasSecret ? undefined : "SHOPIFY_WEBHOOK_SECRET not configured",
   });
 }

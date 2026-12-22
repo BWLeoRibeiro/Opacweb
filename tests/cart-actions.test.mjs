@@ -27,7 +27,7 @@ function createCart() {
   };
 }
 
-function loadCartActions({ cartId, getCart = async () => null, createCart, addToCart, nodeEnv = "test" } = {}) {
+function loadCartActions({ cartId, getCart = async () => null, createCart, addToCart, nodeEnv = "test", shopEnabled = true } = {}) {
   const cookieStore = {
     get: mock.fn(() => cartId ? { value: cartId } : undefined),
     set: mock.fn(),
@@ -50,6 +50,7 @@ function loadCartActions({ cartId, getCart = async () => null, createCart, addTo
     dependencies: {
       "next/headers": { cookies: async () => cookieStore },
       "next/cache": { revalidatePath },
+      "@/lib/constants": { isShopEnabled: () => shopEnabled },
       "./cart": provider,
       "./cart-operations": operations,
       "./constants": loadTypeScript(new URL("../lib/shopify/constants.ts", import.meta.url), { env: { NODE_ENV: nodeEnv } }),
@@ -212,3 +213,24 @@ for (const nodeEnv of ["production", "development"]) {
     assert.deepEqual({ ...args[2] }, { httpOnly: true, secure: nodeEnv === "production", sameSite: "lax", maxAge: 172800, path: "/" });
   });
 }
+
+test("cart server actions fail closed without calling Shopify when shop is disabled", async () => {
+  const fixture = loadCartActions({ cartId: "fixture-cart", shopEnabled: false });
+  assert.deepEqual({ ...(await fixture.actions.getCartAction()) }, { cart: null, error: null });
+  assert.deepEqual({ ...(await fixture.actions.addToCartAction("fixture-variant", 1)) }, {
+    cart: null,
+    error: "Shop is currently unavailable",
+  });
+  assert.deepEqual({ ...(await fixture.actions.updateCartLineAction("fixture-line", 2)) }, {
+    cart: null,
+    error: "Shop is currently unavailable",
+  });
+  assert.deepEqual({ ...(await fixture.actions.removeFromCartAction(["fixture-line"])) }, {
+    cart: null,
+    error: "Shop is currently unavailable",
+  });
+  assert.equal(fixture.provider.getCart.mock.callCount(), 0);
+  assert.equal(fixture.cookieStore.get.mock.callCount(), 0);
+  assert.equal(fixture.cookieStore.set.mock.callCount(), 0);
+  assert.equal(fixture.cookieStore.delete.mock.callCount(), 0);
+});

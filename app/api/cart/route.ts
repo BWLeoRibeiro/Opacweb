@@ -9,6 +9,22 @@ function shopUnavailableResponse() {
   return NextResponse.json({ error: "Shop is currently unavailable" }, { status: 503 });
 }
 
+function isValidQuantity(value: unknown, min: number): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= 100;
+}
+
+async function parseJsonBody(request: NextRequest): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false }> {
+  try {
+    const parsed: unknown = await request.json();
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+      return { ok: false };
+    }
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false };
+  }
+}
+
 // GET - Retrieve cart
 export async function GET() {
   if (!isShopEnabled()) {
@@ -45,15 +61,23 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const { variantId, quantity = 1, cartId } = body;
+    const parsed = await parseJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+    const { variantId, quantity = 1, cartId } = parsed.data;
     const cookieStore = await cookies();
 
-    if (!variantId) {
+    if (typeof variantId !== "string" || !variantId.trim()) {
       return NextResponse.json({ error: "variantId is required" }, { status: 400 });
     }
 
-    const existingCartId = cartId || cookieStore.get(CART_COOKIE)?.value;
+    if (!isValidQuantity(quantity, 1)) {
+      return NextResponse.json({ error: "quantity must be an integer between 1 and 100" }, { status: 400 });
+    }
+
+    const explicitCartId = typeof cartId === "string" && cartId.trim() ? cartId : undefined;
+    const existingCartId = explicitCartId || cookieStore.get(CART_COOKIE)?.value;
     const cart = await addItemToCart(existingCartId, variantId, quantity);
 
     // Set cart cookie
@@ -76,21 +100,43 @@ export async function PUT(request: NextRequest) {
   }
 
   try {
-    const body = await request.json();
-    const { updates, cartId } = body;
+    const parsed = await parseJsonBody(request);
+    if (!parsed.ok) {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+    const { updates, cartId } = parsed.data;
     const cookieStore = await cookies();
 
     if (!updates || !Array.isArray(updates)) {
       return NextResponse.json({ error: "updates array is required" }, { status: 400 });
     }
 
-    const existingCartId = cartId || cookieStore.get(CART_COOKIE)?.value;
+    for (const entry of updates) {
+      if (
+        typeof entry !== "object" ||
+        entry === null ||
+        typeof (entry as { id?: unknown }).id !== "string" ||
+        !(entry as { id: string }).id.trim() ||
+        !isValidQuantity((entry as { quantity?: unknown }).quantity, 0)
+      ) {
+        return NextResponse.json(
+          { error: "Each update must include an id and an integer quantity between 0 and 100" },
+          { status: 400 }
+        );
+      }
+    }
+
+    const explicitCartId = typeof cartId === "string" && cartId.trim() ? cartId : undefined;
+    const existingCartId = explicitCartId || cookieStore.get(CART_COOKIE)?.value;
 
     if (!existingCartId) {
       return NextResponse.json({ error: "Cart not found" }, { status: 404 });
     }
 
-    const cart = await updateCartLines(existingCartId, updates);
+    const cart = await updateCartLines(
+      existingCartId,
+      updates as Array<{ id: string; quantity: number }>
+    );
 
     return NextResponse.json({ cart });
   } catch (error) {
@@ -110,7 +156,9 @@ export async function DELETE(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const lineIds = searchParams.get("lineIds")?.split(",") || [];
+    const lineIds = (searchParams.get("lineIds")?.split(",") || [])
+      .map((id) => id.trim())
+      .filter(Boolean);
     const cookieStore = await cookies();
 
     if (lineIds.length === 0) {

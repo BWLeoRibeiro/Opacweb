@@ -2,6 +2,7 @@
 
 import { cookies } from "next/headers";
 import { revalidatePath } from "next/cache";
+import { isShopEnabled } from "@/lib/constants";
 import { getCart, updateCartLines, removeFromCart } from "./cart";
 import { addItemToCart } from "./cart-operations";
 import { CART_COOKIE, getCartCookieOptions } from "./constants";
@@ -17,6 +18,13 @@ export interface ActionResult {
  * Automatically creates a new cart if one doesn't exist
  */
 export async function addToCartAction(variantId: string, quantity: number = 1): Promise<ActionResult> {
+  if (!isShopEnabled()) {
+    return { cart: null, error: "Shop is currently unavailable" };
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    return { cart: null, error: "Quantity must be between 1 and 100" };
+  }
+
   try {
     const cookieStore = await cookies();
     const existingCartId = cookieStore.get(CART_COOKIE)?.value;
@@ -43,6 +51,10 @@ export async function addToCartAction(variantId: string, quantity: number = 1): 
  * Server action to get the current cart
  */
 export async function getCartAction(): Promise<ActionResult> {
+  if (!isShopEnabled()) {
+    return { cart: null, error: null };
+  }
+
   try {
     const cookieStore = await cookies();
     const cartId = cookieStore.get(CART_COOKIE)?.value;
@@ -76,8 +88,11 @@ export async function updateCartLineAction(
   lineId: string,
   quantity: number
 ): Promise<ActionResult> {
-  if (quantity < 1) {
-    return { cart: null, error: "Quantity must be at least 1" };
+  if (!isShopEnabled()) {
+    return { cart: null, error: "Shop is currently unavailable" };
+  }
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+    return { cart: null, error: "Quantity must be between 1 and 100" };
   }
 
   try {
@@ -107,6 +122,10 @@ export async function updateCartLineAction(
  * Server action to remove items from the cart
  */
 export async function removeFromCartAction(lineIds: string[]): Promise<ActionResult> {
+  if (!isShopEnabled()) {
+    return { cart: null, error: "Shop is currently unavailable" };
+  }
+
   try {
     const cookieStore = await cookies();
     const cartId = cookieStore.get(CART_COOKIE)?.value;

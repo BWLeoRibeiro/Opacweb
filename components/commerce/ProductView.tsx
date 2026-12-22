@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Price } from "./Price";
 import { AddToCartButton } from "./AddToCartButton";
+import { sanitizeHtml } from "@/lib/sanitize-html";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Product, ProductMedia, ProductVariant } from "@/types/commerce";
@@ -229,11 +230,11 @@ export function ProductView({ product }: ProductViewProps) {
                   <p className="body-text-sm text-neutral-400">Price unavailable for selected options.</p>
                 )}
               </div>
-              {product.description && (
+              {(product.descriptionHtml || product.description) && (
                 <div
                   className="product-description"
                   dangerouslySetInnerHTML={{
-                    __html: product.descriptionHtml || product.description,
+                    __html: sanitizeHtml(product.descriptionHtml || product.description),
                   }}
                 />
               )}

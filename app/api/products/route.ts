@@ -10,8 +10,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const { searchParams } = new URL(request.url);
-    const handle = searchParams.get("handle");
-    const first = parseInt(searchParams.get("first") || "20");
+    const handle = searchParams.get("handle")?.trim() || null;
+    const rawFirst = searchParams.get("first");
+    const parsedFirst = rawFirst === null ? 20 : Number.parseInt(rawFirst, 10);
+    const first = Number.isInteger(parsedFirst) && parsedFirst > 0 ? Math.min(parsedFirst, 100) : 20;
     const after = searchParams.get("after") || undefined;
 
     if (handle) {
