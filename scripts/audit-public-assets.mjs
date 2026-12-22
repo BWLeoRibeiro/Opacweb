@@ -109,8 +109,8 @@ try {
     counts[asset.state]++;
     const original = git("cat-file", "blob", `${baseline}:${asset.path}`);
     if (original.length !== asset.bytes || digest(original) !== asset.sha256) issues.push("inventory size/hash disagrees with recoverable Git baseline");
-    if (!tracked.has(asset.path)) issues.push("path is not tracked; no cleanup allowed");
     const current = fileOrNull(asset.path);
+    if (!tracked.has(asset.path) && !(asset.state === "remove" && !current)) issues.push("path is not tracked; no cleanup allowed");
     if (current && (current.length !== asset.bytes || digest(current) !== asset.sha256)) issues.push("working file size/hash drift");
     if (!current && asset.state !== "remove") issues.push("retained/pending file is missing");
     if (check && asset.state === "pending") issues.push("decision is pending");

@@ -147,3 +147,7 @@ Completed on 2026-10-16, Europe/Lisbon. **18 retain, zero remove, zero pending; 
 - Scope self-review confirms only the allowed audit script/inventory/verification files and plan status/evidence changed in this task. No dependency, application configuration, active rendering code, provider data/settings, commit, push, pull request, deployment, or URL retirement occurred.
 
 See [per-file decisions, exact verification, and limitations](010-asset-verification.md). Every implementation plan in this series now has a recorded disposition; unresolved provider/external-usage and separately noted runtime limits remain explicit rather than treated as deployment verification.
+
+### Follow-up cleanup (2026-12-22)
+
+Re-verified all 18 candidates (0 local literal references across 159 scanned source/config/CSS/metadata files, 10 dynamic path sites manually reviewed, 0 filename matches across 180 published Sanity documents). Following explicit owner approval accepting unknown external-URL risk, all **18 files (15,901,818 bytes)** were deleted locally, [010-asset-decisions.json](010-asset-decisions.json) was updated to `remove` with path-specific attestations, and [audit-public-assets.mjs](../scripts/audit-public-assets.mjs) was updated so removed paths continue passing `--check` and `--check --after-removal` after staging/committing while verifying `17af3a2` baseline recoverability. Post-removal audit, `bun run typecheck`, `bun run lint`, `bun run test`, and `bun run build` all pass.
