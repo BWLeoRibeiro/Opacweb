@@ -1,11 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { isShopEnabled } from "@/lib/constants";
 import { getCart, updateCartLines, removeFromCart } from "@/lib/shopify/index";
 import { addItemToCart } from "@/lib/shopify/cart-operations";
 import { CART_COOKIE, getCartCookieOptions } from "@/lib/shopify/constants";
 
+function shopUnavailableResponse() {
+  return NextResponse.json({ error: "Shop is currently unavailable" }, { status: 503 });
+}
+
 // GET - Retrieve cart
 export async function GET() {
+  if (!isShopEnabled()) {
+    return shopUnavailableResponse();
+  }
+
   try {
     const cookieStore = await cookies();
     const cartId = cookieStore.get(CART_COOKIE)?.value;
@@ -31,6 +40,10 @@ export async function GET() {
 
 // POST - Create cart or add item to existing cart
 export async function POST(request: NextRequest) {
+  if (!isShopEnabled()) {
+    return shopUnavailableResponse();
+  }
+
   try {
     const body = await request.json();
     const { variantId, quantity = 1, cartId } = body;
@@ -58,6 +71,10 @@ export async function POST(request: NextRequest) {
 
 // PUT - Update cart lines (quantities)
 export async function PUT(request: NextRequest) {
+  if (!isShopEnabled()) {
+    return shopUnavailableResponse();
+  }
+
   try {
     const body = await request.json();
     const { updates, cartId } = body;
@@ -87,6 +104,10 @@ export async function PUT(request: NextRequest) {
 
 // DELETE - Remove items from cart
 export async function DELETE(request: NextRequest) {
+  if (!isShopEnabled()) {
+    return shopUnavailableResponse();
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const lineIds = searchParams.get("lineIds")?.split(",") || [];

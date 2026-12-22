@@ -1,8 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { isShopEnabled } from "@/lib/constants";
 import { getProducts, getProductByHandle } from "@/lib/shopify/index";
 
 // GET - Fetch products or single product by handle
 export async function GET(request: NextRequest) {
+  if (!isShopEnabled()) {
+    return NextResponse.json({ error: "Shop is currently unavailable" }, { status: 503 });
+  }
+
   try {
     const { searchParams } = new URL(request.url);
     const handle = searchParams.get("handle");

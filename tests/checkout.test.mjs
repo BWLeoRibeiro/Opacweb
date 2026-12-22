@@ -45,6 +45,7 @@ for (const { name, result, destination } of scenarios) {
     const { default: CheckoutPage } = loadTypeScript(checkoutSource, {
       dependencies: {
         "next/navigation": { redirect },
+        "@/lib/constants": { isShopEnabled: () => true },
         "@/lib/shopify/actions": { getCartAction },
       },
     });
@@ -56,3 +57,21 @@ for (const { name, result, destination } of scenarios) {
     assert.deepEqual([...redirect.mock.calls[0].arguments], [destination]);
   });
 }
+
+test("checkout redirects to /shop without reading cart when shop is disabled", async () => {
+  const redirectSignal = new Error("Fixture redirect");
+  const redirect = mock.fn(() => { throw redirectSignal; });
+  const getCartAction = mock.fn(async () => ({ cart, error: null }));
+  const { default: CheckoutPage } = loadTypeScript(checkoutSource, {
+    dependencies: {
+      "next/navigation": { redirect },
+      "@/lib/constants": { isShopEnabled: () => false },
+      "@/lib/shopify/actions": { getCartAction },
+    },
+  });
+
+  await assert.rejects(CheckoutPage, (error) => error === redirectSignal);
+  assert.equal(getCartAction.mock.callCount(), 0);
+  assert.equal(redirect.mock.callCount(), 1);
+  assert.deepEqual([...redirect.mock.calls[0].arguments], ["/shop"]);
+});

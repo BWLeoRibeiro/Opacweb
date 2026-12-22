@@ -170,7 +170,12 @@ for (const [description, query, response, expectedStatus] of httpCases) {
   test(`the actual products route with real query validation preserves the envelope for ${description}`, async () => {
     const fixture = setup(response);
     const { GET } = loadTypeScript(new URL("../app/api/products/route.ts", import.meta.url), {
-      dependencies: { "@/lib/shopify/index": fixture.products }, allowImports: ["next/server"], logger: { error: mock.fn() },
+      dependencies: {
+        "@/lib/constants": { isShopEnabled: () => true },
+        "@/lib/shopify/index": fixture.products,
+      },
+      allowImports: ["next/server"],
+      logger: { error: mock.fn() },
     });
     const http = await GET(new Request("https://website.example.test/api/products" + query));
     const body = await http.json();

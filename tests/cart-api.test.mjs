@@ -5,7 +5,7 @@ import { loadTypeScript } from "./helpers/load-typescript.mjs";
 const existingCart = { id: "synthetic-existing-cart", totalQuantity: 2, lines: [{ id: "shirt" }, { id: "record" }] };
 const returnedCart = { id: "synthetic-returned-cart", totalQuantity: 3, lines: [...existingCart.lines, { id: "new-line" }] };
 
-function setup({ cartId = existingCart.id, addError, probeError, probe = existingCart, configured = true, createError, updateError, removeError, removedCart = returnedCart, nodeEnv = "production" } = {}) {
+function setup({ cartId = existingCart.id, addError, probeError, probe = existingCart, configured = true, createError, updateError, removeError, removedCart = returnedCart, nodeEnv = "production", shopEnabled = true } = {}) {
   const cookieStore = { get: mock.fn(() => cartId ? { value: cartId } : undefined), set: mock.fn(), delete: mock.fn() };
   const provider = {
     addToCart: mock.fn(async () => { if (addError) throw addError; return returnedCart; }),
@@ -19,7 +19,9 @@ function setup({ cartId = existingCart.id, addError, probeError, probe = existin
   } });
   const route = loadTypeScript(new URL("../app/api/cart/route.ts", import.meta.url), {
     dependencies: {
-      "next/headers": { cookies: async () => cookieStore }, "@/lib/shopify/index": provider,
+      "next/headers": { cookies: async () => cookieStore },
+      "@/lib/constants": { isShopEnabled: () => shopEnabled },
+      "@/lib/shopify/index": provider,
       "@/lib/shopify/cart-operations": operations,
       "@/lib/shopify/constants": loadTypeScript(new URL("../lib/shopify/constants.ts", import.meta.url), { env: { NODE_ENV: nodeEnv } }),
     }, allowImports: ["next/server"], env: { NODE_ENV: nodeEnv }, logger: { error: mock.fn() },
@@ -188,5 +190,24 @@ for (const nodeEnv of ["production", "development"]) {
     const args = fixture.cookieStore.set.mock.calls[0].arguments;
     assert.equal(args[0], "cart_id");
     assert.deepEqual({ ...args[2] }, { httpOnly: true, secure: nodeEnv === "production", sameSite: "lax", maxAge: 172800, path: "/" });
+  });
+}
+
+for (const [method, invoke] of [
+  ["GET", (route) => route.GET()],
+  ["POST", (route) => route.POST(request())],
+  ["PUT", (route) => route.PUT(request({ updates: [{ id: "shirt", quantity: 2 }] }))],
+  ["DELETE", (route) => route.DELETE(new Request("https://website.example.test/api/cart?lineIds=shirt"))],
+]) {
+  test(`REST ${method} returns 503 without calling Shopify or touching cookies when shop is disabled`, async () => {
+    const fixture = setup({ shopEnabled: false });
+    const response = await invoke(fixture.route);
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Shop is currently unavailable" });
+    for (const providerMethod of Object.values(fixture.provider)) {
+      assert.equal(providerMethod.mock.callCount(), 0);
+    }
+    assert.equal(fixture.cookieStore.get.mock.callCount(), 0);
+    assertNoCookieWrites(fixture);
   });
 }

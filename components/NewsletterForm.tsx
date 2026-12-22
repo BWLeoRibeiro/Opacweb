@@ -14,6 +14,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { submitWeb3Form } from "@/lib/web3forms";
 
 // Define the form schema for newsletter form
 const newsletterSchema = z.object({
@@ -71,11 +72,6 @@ export default function NewsletterForm() {
     try {
       // Prepare form data for Web3Forms
       const formData = new FormData();
-      formData.append(
-        "access_key",
-        process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY ||
-          "2742f926-c113-498e-bfef-000d677b29c8"
-      );
       formData.append("subject", `Newsletter: ${values.email}`);
       formData.append(
         "message",
@@ -83,23 +79,16 @@ export default function NewsletterForm() {
       );
       formData.append("botcheck", values.botcheck || "");
 
-      // Submit to Web3Forms
-      const response = await fetch("https://api.web3forms.com/submit", {
-        method: "POST",
-        body: formData,
+      await submitWeb3Form(formData, {
+        accessKey: process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY,
+        fallbackErrorMessage: "Newsletter subscription failed",
       });
 
-      const result = await response.json();
-
-      if (result.success) {
-        // Show success message and reset form
-        setIsSubmitted(true);
-        form.reset();
-        // Hide success message after 5 seconds
-        setTimeout(() => setIsSubmitted(false), 5000);
-      } else {
-        throw new Error(result.message || "Newsletter subscription failed");
-      }
+      // Show success message and reset form
+      setIsSubmitted(true);
+      form.reset();
+      // Hide success message after 5 seconds
+      setTimeout(() => setIsSubmitted(false), 5000);
     } catch (error) {
       console.error("Newsletter subscription error:", error);
       setError(

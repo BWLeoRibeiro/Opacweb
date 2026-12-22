@@ -5,13 +5,18 @@ import { loadTypeScript } from "./helpers/load-typescript.mjs";
 const product = { id: "synthetic-product", handle: "synthetic-shirt", title: "Synthetic shirt" };
 const page = { products: [product], pageInfo: { hasNextPage: true, hasPreviousPage: false, startCursor: "synthetic-start", endCursor: "synthetic-end" } };
 
-function setup({ found = product, failure } = {}) {
+function setup({ found = product, failure, shopEnabled = true } = {}) {
   const provider = {
     getProducts: mock.fn(async () => { if (failure) throw failure; return page; }),
     getProductByHandle: mock.fn(async () => { if (failure) throw failure; return found; }),
   };
   const route = loadTypeScript(new URL("../app/api/products/route.ts", import.meta.url), {
-    dependencies: { "@/lib/shopify/index": provider }, allowImports: ["next/server"], logger: { error: mock.fn() },
+    dependencies: {
+      "@/lib/constants": { isShopEnabled: () => shopEnabled },
+      "@/lib/shopify/index": provider,
+    },
+    allowImports: ["next/server"],
+    logger: { error: mock.fn() },
   });
   return { route, provider };
 }
@@ -50,5 +55,14 @@ for (const query of ["", "?handle=synthetic-shirt"]) {
     const response = await fixture.route.GET(new Request("https://website.example.test/api/products" + query));
     assert.equal(response.status, 500);
     assert.deepEqual(await response.json(), { error: "Synthetic product provider failure" });
+  });
+
+  test(`disabled shop returns 503 without calling Shopify (${query || "list"})`, async () => {
+    const fixture = setup({ shopEnabled: false });
+    const response = await fixture.route.GET(new Request("https://website.example.test/api/products" + query));
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: "Shop is currently unavailable" });
+    assert.equal(fixture.provider.getProducts.mock.callCount(), 0);
+    assert.equal(fixture.provider.getProductByHandle.mock.callCount(), 0);
   });
 }
