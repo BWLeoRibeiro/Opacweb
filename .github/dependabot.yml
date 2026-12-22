@@ -8,6 +8,13 @@ updates:
       time: "09:00"
       timezone: "Europe/Lisbon"
     open-pull-requests-limit: 5
+    ignore:
+      # Blocked by eslint-config-next@16.5.3 plugin peer ranges (ESLint <=9)
+      - dependency-name: "eslint"
+        versions: [">= 10.0.0"]
+      # Blocked by typescript-eslint@8 (<6.1.0) and TS 7 dropping JS ts.transpileModule
+      - dependency-name: "typescript"
+        versions: [">= 6.1.0"]
     groups:
       nextjs:
         patterns:
