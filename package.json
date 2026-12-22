@@ -57,7 +57,7 @@
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4.3.5",
     "tw-animate-css": "^1.5.0",
-    "typescript": "^6.0.3"
+    "typescript": "^7.1.2"
   },
   "overrides": {
     "@oclif/core>minimatch": "11.0.21",
