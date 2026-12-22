@@ -1,35 +1,41 @@
 # Public asset review
 
-Reviewed on 2026-10-16, Europe/Lisbon. **18 retained, zero removed, zero pending.** The candidates total 15,901,818 bytes (about 15.2 MiB). Saved bytes: **0**. No public URL, active rendering code, dependency, environment file, or provider setting changed.
+Updated on 2026-12-22 after explicit owner confirmation to remove all 18 unreferenced candidates. **0 retained, 18 removed, zero pending.** Saved bytes: **15,901,818** (~15.17 MiB / 15.9 MB). No active public asset, rendering code, dependency, environment file, or provider setting changed.
 
-The candidates have no current local literal references and no filename matches in the limited published-CMS check. Neither observation clears external requests, shared links, embeds, drafts, or unknown schemas. Request/embedding history was unavailable and there was no exact-path owner acceptance of that uncertainty. Retaining all existing URLs is the selected final disposition, not proof that they are in active use.
+Previously reviewed on 2026-10-16 (18 retained pending owner approval). On 2026-12-22, local source/config/CSS/metadata references and all 180 published Sanity CMS documents were re-verified with zero matches; drafts remain unchecked without `SANITY_API_TOKEN` and external request/embed history remains unknown, which the owner explicitly accepted before approving full cleanup. Every removed file remains recoverable from baseline commit `17af3a2`.
 
 ## Per-file disposition
 
-All files are tracked, present, and size/SHA-256 identical to their recoverable `17af3a2` blobs. Exact hashes and evidence summaries remain in [the decision inventory](010-asset-decisions.json).
+All 18 files matched their recoverable `17af3a2` blobs (size and SHA-256 verified before removal) and were deleted locally. Exact hashes and evidence summaries remain in [the decision inventory](010-asset-decisions.json).
 
 | Path | Baseline bytes | Decision |
 |---|---:|---|
-| `public/aoty-cover-back.webp` | 6,104,296 | Retain: external artwork/share use unresolved |
-| `public/aoty-mode-home.mp4` | 213,918 | Retain: external video/fallback use unresolved |
-| `public/cart.svg` | 418 | Retain: public icon URL use unresolved |
-| `public/close.svg` | 392 | Retain: public icon URL use unresolved |
-| `public/esfera3D.gif` | 3,297,658 | Retain: external animation use unresolved |
-| `public/esfera3D.mp4` | 1,219,401 | Retain: external video/fallback use unresolved |
-| `public/esfera3D.webm` | 1,274,751 | Retain: external video use unresolved |
-| `public/file.svg` | 391 | Retain: public icon URL use unresolved |
-| `public/globe.svg` | 1,035 | Retain: public icon URL use unresolved |
-| `public/menu.svg` | 295 | Retain: public icon URL use unresolved |
-| `public/opac-world.mp4` | 1,384,225 | Retain: external video/fallback use unresolved |
-| `public/social-instagram.svg` | 768 | Retain: public icon/embed use unresolved |
-| `public/social-youtube.svg` | 488 | Retain: public icon/embed use unresolved |
-| `public/sphere-lowheight.mp4` | 445,795 | Retain: external video/fallback use unresolved |
-| `public/sphere-lowheight2.mp4` | 424,879 | Retain: external video/fallback use unresolved |
-| `public/sphere-lowheight2_small.webm` | 71,815 | Retain: external video use unresolved |
-| `public/temp_reverse_q80.webp` | 1,460,908 | Retain: external artwork/share use unresolved |
-| `public/window.svg` | 385 | Retain: public icon URL use unresolved |
+| `public/aoty-cover-back.webp` | 6,104,296 | Remove: unused back-cover artwork; owner approved |
+| `public/aoty-mode-home.mp4` | 213,918 | Remove: superseded by `aoty-mode-home.m4a`; owner approved |
+| `public/cart.svg` | 418 | Remove: legacy icon superseded by `lucide-react`; owner approved |
+| `public/close.svg` | 392 | Remove: legacy icon superseded by `lucide-react`; owner approved |
+| `public/esfera3D.gif` | 3,297,658 | Remove: superseded by `esfera3D_optimized.webm`; owner approved |
+| `public/esfera3D.mp4` | 1,219,401 | Remove: superseded by `esfera3D_optimized.webm`; owner approved |
+| `public/esfera3D.webm` | 1,274,751 | Remove: superseded by `esfera3D_optimized.webm`; owner approved |
+| `public/file.svg` | 391 | Remove: unused Next.js starter icon; owner approved |
+| `public/globe.svg` | 1,035 | Remove: unused Next.js starter icon; owner approved |
+| `public/menu.svg` | 295 | Remove: legacy icon superseded by `lucide-react`; owner approved |
+| `public/opac-world.mp4` | 1,384,225 | Remove: superseded by `opac-world.webm`; owner approved |
+| `public/social-instagram.svg` | 768 | Remove: legacy icon superseded by `lucide-react`; owner approved |
+| `public/social-youtube.svg` | 488 | Remove: legacy icon superseded by `lucide-react`; owner approved |
+| `public/sphere-lowheight.mp4` | 445,795 | Remove: superseded banner iteration; owner approved |
+| `public/sphere-lowheight2.mp4` | 424,879 | Remove: superseded banner iteration; owner approved |
+| `public/sphere-lowheight2_small.webm` | 71,815 | Remove: superseded banner iteration; owner approved |
+| `public/temp_reverse_q80.webp` | 1,460,908 | Remove: temp animated WebP export; owner approved |
+| `public/window.svg` | 385 | Remove: unused Next.js starter icon; owner approved |
 
-No restore commands were needed because nothing was removed. The checker reads every original Git blob and verifies its size/hash; it never updates Git or writes/deletes assets. No deletion, staging, commit, push, pull request, deployment, redirect, or production URL retirement was performed.
+Every removed blob was verified present in Git baseline `17af3a2` via `git cat-file -e '17af3a2:public/<exact-file>'`. To restore any removed file locally (review working tree first to avoid overwriting unrelated edits):
+
+```sh
+git restore --source=17af3a2 -- public/<exact-file>
+```
+
+`scripts/audit-public-assets.mjs` was updated so already-removed `state: "remove"` files remain valid in `--check` and `--check --after-removal` even after the deletion is staged or committed (while still verifying the recoverable `17af3a2` baseline blob).
 
 ## Local reference evidence
 
@@ -107,8 +113,14 @@ In-app browser observations:
 
 Browser proof is saved at `/private/tmp/opac-plan-010-poster-smoke.jpg` and `/private/tmp/opac-plan-010-mobile-poster-smoke.jpg`. The viewport override was reset, the temporary tab closed, and both owned servers stopped. Session scripts, aggregate JSON summaries, and logs are under `/private/tmp/opac-plan-010-*`.
 
+## 2026-12-22 cleanup re-verification
+
+- Local audit scanned 159 text source/config files before deletion (151 after removing the 8 SVGs): 0 literal references across all 18 candidates; all 10 flagged dynamic paths (adding `tests/product-query.test.mjs:175`, a synthetic API test URL) were manually verified not to target public candidate assets.
+- Read-only Sanity CMS query against all **180 published documents** (`radio`: 7, `video`: 2, `pictureProject`: 2, `pictures`: 4, `music`: 1, `sanity.imageAsset`: 164) with CDN disabled found **0 filename matches**. Drafts remain unchecked without `SANITY_API_TOKEN`.
+- Pre-removal `node scripts/audit-public-assets.mjs --check` passed (18 remove, 0 retain, 0 pending; 15,901,818 removal bytes).
+- Post-removal `node scripts/audit-public-assets.mjs --check --after-removal` and `node scripts/audit-public-assets.mjs --check` both passed; `git diff --name-status -- public` listed exactly the 18 approved deletions.
+- `bun run typecheck`, `bun run lint`, `bun run test`, and `bun run build` verified after removal.
+
 ## Final scope and limitations
 
-Only the read-only audit script, decision inventory, this verification record, and plan status/evidence changed. Prior implementation work and every public file were preserved. This review was self-verified; no destructive cleanup required independent approval/review because no deletion was selected or performed.
-
-All candidate dispositions are complete as retain. Future cleanup requires new exact-path evidence or explicit owner risk acceptance; it must rerun hash/reference checks before any separately authorized removal or deployment. No checkout/deployment-size reduction or page-speed gain is claimed from this review.
+Only the 18 approved unreferenced public assets, the read-only audit script, decision inventory, verification record, and plan status/evidence changed. All active media, posters, 3D models, audio, and rendering code remain unchanged. Draft Sanity documents and external request/embed history were not cleared; the owner accepted that risk for all 18 paths. No commit, push, pull request, or production deployment occurred.
