@@ -11,7 +11,7 @@
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@hookform/resolvers": "^7.0.25",
+    "@hookform/resolvers": "^7.0.29",
     "@radix-ui/react-dialog": "^1.3.6",
     "@radix-ui/react-label": "^2.1.21",
     "@radix-ui/react-navigation-menu": "^1.4.6",
@@ -33,7 +33,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "embla-carousel-react": "^8.6.0",
-    "lucide-react": "^1.95.0",
+    "lucide-react": "^1.96.0",
     "motion": "^15.0.3",
     "next": "16.5.3",
     "next-sanity": "^13.5.2",
